@@ -94,6 +94,10 @@ assert_contains "$single" "upsert" "single-word search finds the symbol"
   exit 1
 }
 echo "  multi-word search ANDs every word"
+assert_contains "$("$api" sig gleam/dict.upsert --dir "$sample")" \
+  "(build/packages/gleam_stdlib/src/gleam/dict.gleam:" "paths are relative to the project"
+assert_contains "$("$api" module word_frequency --dir "$sample")" \
+  "(src/word_frequency.gleam:" "the project's own paths are relative too"
 
 json=$("$api" find upsert --json --dir "$sample")
 printf '%s\n' "$json" | jq -e '.[0] | .package == "gleam_stdlib" and .version == "1.0.5" and (.signature | startswith("pub fn upsert"))' >/dev/null || {
