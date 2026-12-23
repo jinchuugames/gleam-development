@@ -327,8 +327,11 @@ case "$command" in
         print }
     ' | show "symbol or documentation" "$query" ;;
   type)
-    [ $# -ge 1 ] || { echo "usage: gleam-api type <name>" >&2; exit 2; }
-    records | awk -v FS='\037' -v OFS='\037' -v n="$1" '($1 == "type" || $1 == "opaque type") && $2 == n' | show type "$1" ;;
+    [ $# -ge 1 ] || { echo "usage: gleam-api type <name> or <module.name>" >&2; exit 2; }
+    # module names have no dot, so a dot means that the name is qualified
+    mod=""; sym="${1##*.}"
+    case "$1" in *.*) mod="${1%.*}" ;; esac
+    records | awk -v FS='\037' -v OFS='\037' -v m="$mod" -v n="$sym" '($1 == "type" || $1 == "opaque type") && $2 == n && (m == "" || $9 == m)' | show type "$1" ;;
   module)
     [ $# -ge 1 ] || { echo "usage: gleam-api module <gleam/module>" >&2; exit 2; }
     doclines=0

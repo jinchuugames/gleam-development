@@ -79,6 +79,11 @@ assert_contains "$("$api" sig gleam/dict.upsert --dir "$sample")" "pub fn upsert
 assert_contains "$("$api" sig gleam/dict.upsert --dir "$sample")" "gleam_stdlib 1.0.5" "sig names the package and version"
 assert_contains "$("$api" find upsert --dir "$sample")" "gleam/dict" "find returns the owning module"
 assert_contains "$("$api" type Dict --dir "$sample")" "pub type Dict(key, value)" "type returns the custom type"
+assert_contains "$("$api" type gleam/dict.Dict --dir "$sample")" "pub type Dict(key, value)" "type accepts a module-qualified name"
+if "$api" type gleam/list.Dict --dir "$sample" >/dev/null 2>&1; then
+  echo "LOOKUP FAILURE: type found Dict in the wrong module" >&2
+  exit 1
+fi
 assert_contains "$("$api" module gleam/dict --dir "$sample")" "pub fn upsert(" "module lists public symbols"
 
 single=$("$api" search upsert --dir "$sample")

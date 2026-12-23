@@ -12,6 +12,7 @@ Never write a standard-library call from memory. Verify it:
 "$gleam_api" find <name>                # all public symbols with this name
 "$gleam_api" search <purpose words>     # search names and documentation
 "$gleam_api" type <TypeName>            # custom type, variants, fields
+"$gleam_api" type <module.TypeName>     # the same, from one module only
 "$gleam_api" module gleam/dict          # one line per public symbol
 "$gleam_api" packages                   # compiler version + locked dependency versions
 ```
