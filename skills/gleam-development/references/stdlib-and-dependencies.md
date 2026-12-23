@@ -81,5 +81,11 @@ is `dict.upsert(dict, key, fn(Option(v)) -> v)`.
   and `gleam_otp` (processes and supervision), `gleam_json`, `gleam_http`,
   `wisp` (web), `lustre` (frontend). Check the pinned version before using any
   of their APIs.
+- `gleam_httpc` 5.1.0 opens a new connection for each request, because it sets
+  `socket_opts` each time and OTP `httpc` then does not reuse a connection. Over
+  TLS, each request also pays for a handshake. This is fine for a few calls. For
+  many calls to one host, measure first; a small external to `httpc:request/4`
+  without `socket_opts` reuses the connection, but loses the IPv6-then-IPv4
+  fallback that the option gives.
 - Adding a dependency is a product decision. Prefer the standard library and
   existing dependencies; explain why a new one is needed.
