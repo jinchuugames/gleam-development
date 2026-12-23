@@ -64,7 +64,7 @@ pkg_version() {
 
 # Extract public declarations from Gleam sources. One record per symbol,
 # fields joined by unit separators: kind, name, line, signature, doc,
-# attributes, package, version, module, file.
+# attributes, package, version, module, file, constructors.
 extract() {
   local file="$1" pkg="$2" ver="$3" module="$4"
   awk -v pkg="$pkg" -v ver="$ver" -v module="$module" -v file="$file" '
@@ -82,10 +82,10 @@ extract() {
         # one physical line per record: encode newlines, decode when printing
         sig = sigline; gsub(/\n/, "\\n", sig); gsub(/[ \t]+/, " ", sig); sub(/ \{$/, "", sig)
         d = doc; gsub(/\n/, "\\n", d); gsub(/\t/, " ", d)
-        printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n",
-          kind, name, startline, sig, d, attrs, pkg, ver, module, file
+        printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n",
+          kind, name, startline, sig, d, attrs, pkg, ver, module, file, ctors
       }
-      kind = ""; name = ""; sigline = ""; doc = ""; attrs = ""; collecting = 0
+      kind = ""; name = ""; sigline = ""; doc = ""; attrs = ""; ctors = ""; collecting = 0
     }
     # documentation block directly above a declaration; comments inside a
     # type body document the variant, not the type, so they are skipped here
@@ -119,6 +119,12 @@ extract() {
     }
     collecting {
       sigline = sigline "\n" $0
+      # gleam format indents a constructor by two spaces and its fields by four.
+      # The constructors of an opaque type are private to its module.
+      if (kind == "type" && $0 ~ /^  [A-Z]/) {
+        ctor = $0; sub(/^  /, "", ctor); sub(/[^A-Za-z0-9_].*$/, "", ctor)
+        ctors = ctors " " ctor " "
+      }
       if (kind == "type" || kind == "opaque type") {
         if ($0 ~ /^}/) flush()
       } else if (kind == "fn" || kind == "const") {
@@ -202,7 +208,7 @@ to_json() {
 format_all() { # reads records from stdin
   local first=true
   $json && printf '['
-  while IFS=$'\037' read -r kind name line sig doc attrs pkg ver module file; do
+  while IFS=$'\037' read -r kind name line sig doc attrs pkg ver module file _; do
     [ -z "$kind" ] && continue
     sig="${sig//\\n/$'\n'}"; doc="${doc//\\n/$'\n'}"
     if $json; then
@@ -316,7 +322,7 @@ case "$command" in
     ;;
   find)
     [ $# -ge 1 ] || { echo "usage: gleam-api find <name>" >&2; exit 2; }
-    records | awk -v FS='\037' -v OFS='\037' -v n="$1" '$2 == n' | show symbol "$1" ;;
+    records | awk -v FS='\037' -v OFS='\037' -v n="$1" '$2 == n || index($11, " " n " ")' | show symbol "$1" ;;
   search)
     [ $# -ge 1 ] || { echo "usage: gleam-api search <text>" >&2; exit 2; }
     query="$*"
@@ -336,7 +342,7 @@ case "$command" in
   sig|fn)
     [ $# -ge 1 ] || { echo "usage: gleam-api sig <module.name>" >&2; exit 2; }
     mod="${1%.*}"; sym="${1##*.}"
-    records | awk -v FS='\037' -v OFS='\037' -v m="$mod" -v n="$sym" '$9 == m && $2 == n' | show symbol "$1" ;;
+    records | awk -v FS='\037' -v OFS='\037' -v m="$mod" -v n="$sym" '$9 == m && ($2 == n || index($11, " " n " "))' | show symbol "$1" ;;
   dupes)
     [ -d "$dir/src" ] || {
       echo "gleam-api: no src/ directory in $dir (pass --dir <project>)" >&2
