@@ -74,5 +74,18 @@ gleam export erlang-shipment                 # deployable Erlang release
 gleam export escript                         # single-file Erlang CLI
 ```
 
+### Escript or shipment
+
+Use `erlang-shipment` if a dependency has a NIF (native code), such as `esqlite`
+below `sqlight`. An escript is one archive file, and the system cannot load a
+shared library from inside it. The export still exits 0. The program fails at
+the first call into the package:
+
+```
+Failed to load NIF library: 'dlopen(priv/esqlite3_nif.so, ...)
+```
+
+Look for NIFs in a shipment with `find build/erlang-shipment -name '*.so'`.
+
 A dual-target change is done only when both builds and both test runs pass, or
 when the JavaScript path is explicitly out of scope and the reason is stated.

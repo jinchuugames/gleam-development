@@ -23,7 +23,7 @@ people who had already shipped a Gleam system.
 | --- | --- | --- |
 | Fewer libraries, younger ecosystem | reproduced | `docs/research.md`: `gleamdoc` at 0.4.1, single maintainer; no maintained offline code-intelligence server exists |
 | First attempts can contain incorrect APIs or rules | fixture scenarios | the recorded attempts include an invented `dict.update`, a fixed origin, and a duplicate helper |
-| Packaging native dependencies for an Erlang release is awkward | author report | NIF for SQLite plus release packaging; we have not built a release with a NIF |
+| Packaging native dependencies for an Erlang release is awkward | author report, partly reproduced | NIF for SQLite plus release packaging; an escript cannot load the NIF, a shipment for the same machine can |
 | The BEAM is a cost unless you use it | author report | they kept durable job state in SQLite and needed little OTP-specific behaviour |
 | No macros, no derives | reproduced | Gleam 1.19.2 has no macro system; serialisation and codegen are separate steps |
 | The JavaScript target is not the Erlang target | reproduced | `int.parse("9007199254740993")` gives `Ok(9007199254740993)` on the BEAM and `Ok(9007199254740992)` on JavaScript; `float.to_string(0.000001)` is `1.0e-6` on the BEAM and `0.000001` on JavaScript |
