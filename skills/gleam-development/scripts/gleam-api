@@ -67,7 +67,8 @@ pkg_version() {
 # attributes, package, version, module, file.
 extract() {
   local file="$1" pkg="$2" ver="$3" module="$4"
-  awk -v pkg="$pkg" -v ver="$ver" -v module="$module" -v file="$file" '
+  # Print paths relative to the project: `module` repeats the path on each line.
+  awk -v pkg="$pkg" -v ver="$ver" -v module="$module" -v file="${file#"$dir"/}" '
     function pdepth(s,   i, c, d) {
       d = 0
       for (i = 1; i <= length(s); i++) {
