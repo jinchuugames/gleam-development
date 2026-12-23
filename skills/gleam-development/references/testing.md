@@ -76,6 +76,21 @@ wrapper when the helper's contract is already covered.
 - `ScaleTimeouts(10)` is applied by gleeunit, so a slow CI box does not turn a
   correct test red.
 
+## Snapshots with `birdie`
+
+`birdie.snap(content, title: "...")` fails the first time by design: it writes
+`test/birdie_snapshots/<title>.new` and waits for a review.
+
+1. Run `gleam test`, then read each `.new` file. This is the only check that the
+   snapshot is correct.
+2. Run `gleam run -m birdie accept`. It accepts all new snapshots and needs no
+   input. `gleam run -m birdie` alone is the interactive review.
+3. Run `gleam test` again, and commit the `.accepted` files. A `.new` file in a
+   commit is a snapshot that nobody accepted.
+
+Give each snapshot its own title, because the title is the file name. Do not
+accept a changed snapshot only to make the test pass.
+
 ## Both targets
 
 When the project claims JavaScript support:
