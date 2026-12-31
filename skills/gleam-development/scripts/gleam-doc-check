@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # gleam-doc-check: check Gleam doc comments against references/documentation.md.
+# The rules apply ISO 24495-1:2023 plain language: readers get what they need,
+# can find it, can understand it, and can use it.
 #
 #   gleam-doc-check [options] [path...]      (default path: src)
 #
 # Rules: missing-module-doc, missing-doc, summary-verb, heading-level,
-# module-sections, function-sections, banned-word, sentence-length, and with
+# module-sections, function-sections, banned-word (jargon and wordy phrases),
+# sentence-length, paragraph-length, passive-voice, placeholder, and with
 # --errors also errors-section.
 #
 # Options:
 #   --words <file>            more banned words, one per line; "from => to"
 #                             also gives the replacement that --fix writes
 #   --max-words <n>           longest allowed sentence (default 25)
+#   --max-sentences <n>       most sentences in one paragraph (default 5)
 #   --exclude <glob>          skip matching files; repeatable
 #   --baseline <file>         ignore the findings listed in this file
 #   --write-baseline <file>   write all current findings to this file, exit 0
@@ -25,6 +29,7 @@ set -euo pipefail
 
 words_file=""
 max_words=25
+max_sentences=5
 baseline=""
 write_baseline=""
 fix=false
@@ -35,6 +40,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --words) words_file="${2:?--words requires a file}"; shift 2 ;;
     --max-words) max_words="${2:?--max-words requires a number}"; shift 2 ;;
+    --max-sentences) max_sentences="${2:?--max-sentences requires a number}"; shift 2 ;;
     --exclude) excludes+=("${2:?--exclude requires a glob}"); shift 2 ;;
     --baseline) baseline="${2:?--baseline requires a file}"; shift 2 ;;
     --write-baseline) write_baseline="${2:?--write-baseline requires a file}"; shift 2 ;;
@@ -64,7 +70,19 @@ the one
 simply =>
 just =>
 basically =>
-obviously =>"
+obviously =>
+in order to => to
+due to the fact that => because
+at this point in time => now
+in the event that => if
+a large number of => many
+in spite of the fact that => although
+with regard to => about
+has the ability to => can
+have the ability to => can
+in the near future => soon
+make a decision => decide
+provide assistance => help"
 
 # Longer phrases that --fix rewrites before the banned word itself, so that
 # "answers with" becomes "returns", not "returns with".
@@ -112,7 +130,7 @@ trap 'rm -rf -- "$findings" "$findings".*' EXIT
 
 comment_check() {
   [ ${#files[@]} -gt 0 ] || return 0
-  awk -v maxw="$max_words" -v words="$banned_list" '
+  awk -v maxw="$max_words" -v maxs="$max_sentences" -v words="$banned_list" '
   function norm(s) { s = tolower(s); gsub(/`[^`]*`/, " ", s); gsub(/[^a-z0-9]+/, " ", s); return " " s " " }
   function report(line, rule, msg) { printf "%s:%d: %s: %s\n", FILENAME, line, rule, msg }
   function opening(s,   w, n, i, out) {
@@ -120,7 +138,19 @@ comment_check() {
     for (i = 1; i <= n && i <= 6; i++) out = out (out == "" ? "" : " ") w[i]
     return out
   }
-  function flush(   t, n, parts, i, cnt, ws, j) {
+  function passive(s,   low, w, n, i, j) {
+    low = tolower(s); gsub(/`[^`]*`/, " ", low); gsub(/[^a-z0-9]+/, " ", low)
+    n = split(low, w, / +/)
+    for (i = 1; i <= n; i++) {
+      if (w[i] !~ /^(is|are|was|were|be|been|being)$/) continue
+      for (j = i + 1; j <= i + 3 && j < n; j++) {
+        if (w[j] ~ /(ed|en)$/ && w[j + 1] == "by") return w[i] " " w[j] " by"
+        if (w[j] ~ /ly$/ && j + 2 <= n && w[j + 1] ~ /(ed|en)$/ && w[j + 2] == "by") return w[i] " " w[j] " " w[j + 1] " by"
+      }
+    }
+    return ""
+  }
+  function flush(   t, n, parts, i, cnt, ws, j, p) {
     if (para == "") return
     t = para; gsub(/[.!?] /, "\n", t); gsub(/[.!?]$/, "", t)
     n = split(t, parts, "\n")
@@ -129,7 +159,10 @@ comment_check() {
       split(parts[i], ws, /[ \t]+/)
       for (j in ws) if (ws[j] != "") cnt++
       if (cnt > maxw) report(paraline, "sentence-length", cnt " words: \"" opening(parts[i]) " ...\"")
+      p = passive(parts[i])
+      if (p != "") report(paraline, "passive-voice", "\"" p "\": name who acts, or use the active voice")
     }
+    if (n > maxs) report(paraline, "paragraph-length", n " sentences")
     para = ""
   }
   function endfile() {
@@ -139,6 +172,8 @@ comment_check() {
   function text(content, line,   lw, i) {
     if (content ~ /^```/) { flush(); fence = !fence; return }
     if (fence) return
+    if (tolower(content) ~ /(^|[^a-z])(todo|tbd|fixme|xxx)([^a-z]|$)/) report(line, "placeholder", "a placeholder is not a fact")
+    else if (tolower(content) ~ /(coming soon|to be (confirmed|decided|determined|announced))/) report(line, "placeholder", "a promise or undecided point is not a fact")
     lw = norm(content)
     for (i = 1; i <= nbanned; i++)
       if (banned[i] != "" && index(lw, " " banned[i] " ")) report(line, "banned-word", "\"" banned[i] "\"")

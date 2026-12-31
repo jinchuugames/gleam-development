@@ -258,13 +258,25 @@ pub fn missing(debt: Int) -> Int {
 
 pub const limit = 10
 EOF
+cat >"$docs/bad/src/plain.gleam" <<'EOF'
+//// Holds the plain language rules.
+////
+//// The fee is added by the pricing module. TODO: name the currency. One. Two.
+//// Three. Four. Five.
+
+/// Returns the fee in order to show it.
+pub fn fee() -> Int {
+  1
+}
+EOF
 assert_contains "$("$doc_check" "$docs/good/src")" "no findings" "a module that follows the standard passes"
 bad=$("$doc_check" "$docs/bad/src" 2>&1) && {
   echo "DOC CHECK FAILURE: the bad module passed" >&2
   exit 1
 }
 for rule in missing-module-doc missing-doc summary-verb heading-level \
-  function-sections banned-word sentence-length; do
+  function-sections banned-word sentence-length passive-voice paragraph-length \
+  placeholder; do
   assert_contains "$bad" "$rule" "the bad module reports $rule"
 done
 "$doc_check" --write-baseline "$docs/baseline.txt" "$docs/bad/src" >/dev/null
