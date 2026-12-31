@@ -238,6 +238,16 @@ pub fn missing(debt: Int) -> Result(Int, RepairError) {
   }
 }
 EOF
+cat >"$docs/good/src/flags.gleam" <<'EOF'
+//// Holds the flags of a job.
+////
+//// A flag is enabled by default. Use `todo` only while you write the code.
+
+/// Returns the todo items of a job.
+pub fn items() -> List(Int) {
+  []
+}
+EOF
 cat >"$docs/good/src/sql.gleam" <<'EOF'
 //// This module was generated automatically. It has no docs.
 pub fn query() -> Int {
@@ -258,15 +268,29 @@ pub fn missing(debt: Int) -> Int {
 
 pub const limit = 10
 EOF
+cat >"$docs/bad/src/plain.gleam" <<'EOF'
+//// Holds the plain language rules.
+////
+//// The fee is added by the pricing module. TODO: name the currency. One. Two.
+//// The rate is done by hand.
+//// Three. Four. Five.
+
+/// Returns the fee in order to show it.
+pub fn fee() -> Int {
+  1
+}
+EOF
 assert_contains "$("$doc_check" "$docs/good/src")" "no findings" "a module that follows the standard passes"
 bad=$("$doc_check" "$docs/bad/src" 2>&1) && {
   echo "DOC CHECK FAILURE: the bad module passed" >&2
   exit 1
 }
 for rule in missing-module-doc missing-doc summary-verb heading-level \
-  function-sections banned-word sentence-length; do
+  function-sections banned-word sentence-length passive-voice paragraph-length \
+  placeholder; do
   assert_contains "$bad" "$rule" "the bad module reports $rule"
 done
+assert_contains "$bad" '"is done by"' "passive-voice finds an irregular participle"
 "$doc_check" --write-baseline "$docs/baseline.txt" "$docs/bad/src" >/dev/null
 assert_contains "$("$doc_check" --baseline "$docs/baseline.txt" "$docs/bad/src")" \
   "no findings" "a baseline accepts the findings it lists"

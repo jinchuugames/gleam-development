@@ -2,40 +2,78 @@
 
 Load this reference before you write or change a `////` or `///` comment.
 
-This standard uses rules from ASD-STE100 Simplified Technical English. The
-goal is text that a reader understands on the first read, and that
-`gleam docs build` shows with a clear structure.
+This standard applies ISO 24495-1:2023 plain language: readers get what
+they need, find it easily, understand it and can use it. The goal is text
+that a reader understands on the first read, and that `gleam docs build`
+shows with a clear structure.
 
-`scripts/gleam-doc-check` checks most of these rules. The rules that the
-script cannot check are marked *(review)*.
+`scripts/gleam-doc-check` checks the rules that a script can measure. The
+rules that need a reader are marked *(review)*.
+
+| Principle | What the reader needs | Rules | Checked by |
+| --- | --- | --- | --- |
+| Relevant | Only true facts that serve the caller | Cover every `pub` item; no placeholders; report the errors the caller must handle; no history | script; `--errors`; *(review)* for history |
+| Findable | The point in the first line | Summary on the first line; verb summary for functions; allowed headings in order; named module sections | script |
+| Understandable | Clear words and sentences | 25 words or fewer a sentence; active voice; paragraphs of 5 sentences or fewer; one word for one meaning; articles kept; units after numbers; jargon and wordy phrases out | script; *(review)* for meaning |
+| Usable | The caller can act on it | `### Errors`, `### Panics` and an example where the caller needs them; read it once as a new caller before you commit | `--errors`; *(review)* |
 
 ## Language
 
-1. Write one idea in each sentence.
-2. Write a maximum of 25 words in a sentence. Write a maximum of 20 words in
-   an instruction.
-3. Use the present tense and the active voice. Write "Charges the owner", not
-   "The owner is charged".
-4. Start the summary of a function with a verb that ends in "s": "Returns",
+Follow these rules when you write or change a comment.
+
+**Relevant**
+
+1. Write only what the caller needs. Leave out how the code was changed, who
+   asked for it, and what it replaced. *(review)*
+2. Write true facts. No placeholder: no `TODO`, `TBD`, "coming soon" or "to
+   be decided". If a fact is not known, write what is known, or write nothing.
+3. Do not refer to an earlier implementation or to another language: no
+   "moved here from", no "was". Git holds the history. *(review)*
+4. Write each `pub` item's comment and the module comment. A private item
+   does not need one, unless a reader cannot follow the code without it.
+
+**Findable**
+
+5. Start the summary of a function with a verb that ends in "s": "Returns",
    "Calculates", "Claims". Do not start it with "The" or with a command such
    as "Keep".
-5. Start the summary of a type or a constant with a noun phrase: "Why a
+6. Start the summary of a type or a constant with a noun phrase: "Why a
    repair claim failed."
-6. Use one word for one meaning. Define each domain term in the module's
-   `## Terms` table, and then use only that word. *(review)*
-7. Keep the articles "a", "an" and "the". Do not write fragments such as "The
-   debt at `now`, floored at zero."
-8. Write the unit after each number: "seconds", "for each 1,000 HP", "as exact
-   decimal text". *(review)*
-9. Put code names in backticks: `missing_health`, `None`.
-10. Do not write history: no "moved here from", no "was", no references to an
-    earlier implementation or to another language. Git holds the history.
+7. Put a module's `## Terms` table first, before the rules. Add only the
+   sections that the module needs.
+
+**Understandable**
+
+8. Write one idea in each sentence. *(review)*
+9. Write a maximum of 25 words in a sentence. Write a maximum of 20 words in
+   an instruction.
+10. Use the present tense and the active voice. Write "Charges the owner", not
+    "The owner is charged". When the person who acts matters, name them:
+    "The pricing module adds the tax", not "the tax is added by the pricing
+    module".
+11. Write a maximum of 5 sentences in each paragraph. Start a new paragraph
+    when the topic changes.
+12. Use one word for one meaning. Define each domain term in the module's
+    `## Terms` table, and then use only that word. *(review)*
+13. Keep the articles "a", "an" and "the". Do not write fragments such as "The
+    debt at `now`, floored at zero."
+14. Write the unit after each number: "seconds", "for each 1,000 HP", "as exact
+    decimal text". *(review)*
+15. Put code names in backticks: `missing_health`, `None`.
+
+**Usable**
+
+16. Tell the caller what they must do, or what they can do next. Put a
+    warning about what not to do before the step it affects. *(review)*
+17. Read the comment once as a reader who has not seen the code. Can you find
+    the point, understand it, and use it? If not, change it before you commit.
     *(review)*
 
 ### Banned words
 
-Do not use figurative words or words with more than one meaning. The script
-refuses these words in doc comments:
+Do not use figurative words or words with more than one meaning. Do not use
+a wordy phrase where a short one has the same meaning and the same precision.
+The script refuses these words and phrases in doc comments:
 
 | Do not write | Write |
 | --- | --- |
@@ -49,6 +87,21 @@ refuses these words in doc comments:
 | in front of | before, uses |
 | the one | the only, or name the thing |
 | simply, just, basically, obviously | (delete the word) |
+| in order to | to |
+| due to the fact that | because |
+| at this point in time | now |
+| in the event that | if |
+| a large number of | many |
+| in spite of the fact that | although |
+| with regard to | about |
+| has the ability to, have the ability to | can |
+| in the near future | soon |
+| make a decision | decide |
+| provide assistance | help |
+
+Keep a precise term, also when it is long: "retains", "assigns", "settles" and
+"terminates" can be the clearest word for a legal step. Plain language asks
+for the word that your reader understands best, not the shortest word.
 
 Add project words with `--words <file>`, one word or phrase on each line.
 Write `from => to` to give the replacement that `--fix` uses. A word without
@@ -196,8 +249,27 @@ After:
 "$skill/scripts/gleam-doc-check" --write-baseline doc-baseline.txt src
 "$skill/scripts/gleam-doc-check" --baseline doc-baseline.txt src
 "$skill/scripts/gleam-doc-check" --fix src                 # rewrite the safe findings
+"$skill/scripts/gleam-doc-check" --max-sentences 4 src     # shorter paragraphs
 "$skill/scripts/gleam-doc-check" --errors src              # check ### Errors sections
 ```
+
+The checker measures these rules of the language section:
+
+| Rule | Principle | What it finds |
+| --- | --- | --- |
+| `missing-module-doc`, `missing-doc` | Relevant | A module or a `pub` item has no comment |
+| `placeholder` | Relevant | `TODO`, `TBD`, `FIXME` or `XXX` in capitals outside code spans, "coming soon", "to be decided" |
+| `paragraph-length` | Understandable | More than 5 sentences in one paragraph (`--max-sentences`) |
+| `sentence-length` | Understandable | More than 25 words in one sentence (`--max-words`) |
+| `passive-voice` | Understandable | A form of "be", a participle and "by": "is added by", "was sent by". It skips "by default". Other passive forms stay *(review)* |
+| `banned-word` | Understandable | A jargon word or a wordy phrase from the list above |
+| `summary-verb` | Findable | A function summary that does not start with a verb that ends in "s" |
+| `heading-level`, `module-sections`, `function-sections` | Findable | A heading that `gleam docs` shows in the wrong place, or a section name that the reader cannot predict |
+| `errors-section` (`--errors`) | Usable | A `Result` function without an `### Errors` section, or a variant name that is wrong |
+
+The checker cannot measure meaning, a respectful tone, or whether a reader can
+act on the comment. Those rules stay *(review)*. Read the comment once as a
+new caller.
 
 `--fix` rewrites two kinds of finding in place, and then checks again:
 

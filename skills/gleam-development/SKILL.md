@@ -90,10 +90,15 @@ list from memory — check each name you are about to write.
 - Keep comments short. A `////` module header says what the module owns in a
   few lines; `///` documents a public item; `//` explains a non-obvious why.
   No essays, and no history of the change: git holds that.
-- Doc comments follow `references/documentation.md`: a verb-first summary,
-  fixed sections, short sentences, no banned words. Run
+- Doc comments follow `references/documentation.md`, which applies ISO
+  24495-1:2023 plain language: relevant, findable, understandable, usable. Run
   `scripts/gleam-doc-check --errors src` after you change a `////` or `///`
-  comment. `--fix` rewrites the findings that have a safe fix.
+  comment. It checks sentence and paragraph length, passive voice with "by",
+  placeholders, jargon and wordy phrases, the summary verb, heading order and
+  `### Errors`. `--fix` rewrites the findings that have a safe fix.
+- A repository can keep its own copy of the checker, and its gate reads that
+  copy. A new rule can add findings that a shrink-only baseline refuses. Get an
+  explicit decision before you raise a baseline.
 - `Result(a, e)` for recoverable failure with a custom error type; `Option(a)`
   for absence. No exceptions as control flow, no dynamic typing to dodge a
   type.
