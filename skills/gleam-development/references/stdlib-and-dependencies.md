@@ -18,6 +18,10 @@ Never write a standard-library call from memory. Verify it:
 "$gleam_api" packages                   # compiler version + locked dependency versions
 ```
 
+`sig` takes a module name, not a package name: `gleam/json.parse`, not
+`gleam_json.parse`. If you give a package name, the script lists the modules
+of that package.
+
 Output names the owning package and its locked version, for example:
 
 ```

@@ -303,6 +303,12 @@ show() { # $1 = what, $2 = query; filter program on stdin
   filtered="$(cat)"
   if [ -z "$filtered" ]; then
     echo "gleam-api: no public $what matching '$q' in $dir" >&2
+    # A package name in place of a module name: list the modules to use instead.
+    local mod="${q%.*}"
+    if [ "$mod" != "$q" ] && [ -d "$dir/build/packages/$mod/src" ]; then
+      echo "hint: '$mod' is a package, not a module. Its modules:" >&2
+      (cd "$dir/build/packages/$mod/src" && find . -name '*.gleam' | sed 's#^\./##; s#\.gleam$##' | sort | head -20 | sed 's/^/  /') >&2
+    fi
     echo "hint: 'gleam-api search <text>' finds by name or documentation; run 'gleam build' if dependencies are not downloaded" >&2
     exit 1
   fi
