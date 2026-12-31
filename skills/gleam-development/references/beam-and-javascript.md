@@ -101,5 +101,5 @@ Test the shipment with the `PATH` that the service will have:
 
 ```sh
 dirname "$(command -v erl)"                  # the directory to add
-env -i PATH=/usr/bin:/bin ./build/erlang-shipment/entrypoint.sh run
+env -i PATH="$(dirname "$(command -v erl)"):/usr/bin:/bin" ./build/erlang-shipment/entrypoint.sh run
 ```
