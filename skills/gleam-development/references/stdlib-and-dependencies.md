@@ -74,6 +74,38 @@ Where concepts live:
 Known verified absence: `dict.update` does not exist in 1.0.5. The equivalent
 is `dict.upsert(dict, key, fn(Option(v)) -> v)`.
 
+## JSON and decoding
+
+Models and old examples often use an older `gleam_json` API. Check the pinned
+version before you write a call.
+
+- `gleam_json` 3.1.0 has `json.parse(from: text, using: decoder)`, with a
+  decoder from `gleam/dynamic/decode`. There is no `json.decode`, and `parse`
+  does not take one argument.
+- For a key that can be missing or `null`, write
+  `decode.optional_field("k", None, decode.optional(inner))`. With
+  `decode.map(inner, Some)` in its place, a `null` value fails to decode.
+- A decoder ignores fields that it does not ask for. If extra fields must be
+  refused, check them yourself, for example by comparing the size of a decoded
+  `Dict`.
+- When a tag selects a variant, return `decode.failure` for an unknown tag. A
+  fallback `_ -> decode.success(...)` accepts any tag.
+- `decode.dict` gives a `Dict`, so the key order of the JSON object is lost. If
+  the output must match another program byte for byte, keep the order with a
+  small external, for example to OTP `json:decode/3`.
+
+## Web packages
+
+- `wisp.json_response` sets `content-type: application/json; charset=utf-8` in
+  `wisp` 2.2.2, although its doc comment says `application/json`. Assert the
+  full value in tests.
+- `mist` puts the query string in `request.query`, not in `request.path`.
+- `uri.path_segments` resolves `.` and `..` but does not percent-decode, so
+  `"/a%20b"` gives `["a%20b"]`. Decode a segment yourself before you compare it.
+- A shipment does not run from the project directory. Read static files from
+  `priv/` with `application.priv_directory("<app>")` (`gleam/erlang/application`),
+  not from a relative path.
+
 ## Dependencies
 
 - `gleam.toml` lists ranges; `manifest.toml` pins exact versions. The manifest
@@ -81,6 +113,10 @@ is `dict.upsert(dict, key, fn(Option(v)) -> v)`.
 - Add a dependency with `gleam add <package>` (or `gleam add --dev <package>`
   for test-only code). Hand-editing `gleam.toml` without running a build leaves
   the manifest stale.
+- A package that `src/` imports must be in `[dependencies]`. Gleam 1.19.2
+  refuses an import from a dev dependency ("App importing dev dependency"). It
+  only warns about a package that comes in through another package ("not a
+  direct dependency"). Treat that warning as an error and run `gleam add`.
 - Dependency source appears under `build/packages/<package>/src/` after the
   first build. `gleam-api` reads exactly those files.
 - Ecosystem packages that commonly matter: `gleeunit` (tests), `gleam_erlang`

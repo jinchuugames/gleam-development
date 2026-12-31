@@ -131,6 +131,8 @@ functions. So:
 
 "No tests found!" or a suspiciously low pass count is a failure to investigate,
 not a pass. Never delete, skip, or weaken a failing test to get green.
+After you add a branch, break it once on purpose and check that a test fails
+(`references/testing.md`).
 
 Details: `references/testing.md`.
 
@@ -156,5 +158,6 @@ green and the value is wrong, `references/debugging.md` has the loop.
 | `references/debugging.md` | something fails, a value is wrong, or a bug compiles and survives the build |
 | `references/frontend.md` | a Lustre UI: server component or client island, drag and drop, animation, Web Components |
 | `references/architecture.md` | deciding module boundaries, error types, where effects live |
+| `references/cli-and-tui.md` | a command-line tool, a scheduled job, a terminal UI, or a port from another language |
 | `references/otp-patterns.md` | tempted to add a process, supervisor, or shared mutable state |
 | `references/beam-and-javascript.md` | dual-target code, externals, `@target`, runtime differences |

@@ -66,6 +66,23 @@ Avoid: asserting that a function does not crash, snapshotting a formatted
 string that nobody depends on, or testing a private helper through a public
 wrapper when the helper's contract is already covered.
 
+## Tests that pass for the wrong reason
+
+A test can stay green when the code is wrong. Check for these faults.
+
+1. After you add a branch, a field or a call, break it on purpose and run
+   `gleam test`. At least one test must fail. Then undo the break.
+2. Give each field and each row a different value. If the id equals the name,
+   or the start time equals the end time, a swap of the two still passes.
+3. Test both sides of each limit: the last value that passes and the first
+   value that fails.
+4. Assert the exact value or markup, not a substring that other text can also
+   match. Also assert what must be absent. When you change the text, update the
+   tests that check that the old text is absent.
+5. An external in an `.erl` or `.mjs` file needs its own test, through the
+   Gleam function that calls it. A green `gleam test` says nothing about an
+   external that no test calls.
+
 ## Determinism
 
 - No wall-clock, network, or randomness in tests without injection. Pass the
