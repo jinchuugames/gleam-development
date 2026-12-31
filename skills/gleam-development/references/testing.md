@@ -79,7 +79,7 @@ wrapper when the helper's contract is already covered.
 ## Snapshots with `birdie`
 
 `birdie.snap(content, title: "...")` fails the first time by design: it writes
-`test/birdie_snapshots/<title>.new` and waits for a review.
+`test/birdie_snapshots/<title_in_snake_case>.new` and waits for a review.
 
 1. Run `gleam test`, then read each `.new` file. This is the only check that the
    snapshot is correct.
