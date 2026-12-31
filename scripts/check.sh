@@ -85,6 +85,10 @@ hint=$("$api" sig gleam_stdlib.upsert --dir "$sample" 2>&1) && {
   exit 1
 }
 assert_contains "$hint" "  gleam/dict" "a package name in place of a module lists its modules"
+if "$api" sig gleeunit.no_such_function --dir "$sample" 2>&1 | grep -q "is a package, not a module"; then
+  echo "LOOKUP FAILURE: a module named after its package got the package hint" >&2
+  exit 1
+fi
 assert_contains "$("$api" type Dict --dir "$sample")" "pub type Dict(key, value)" "type returns the custom type"
 assert_contains "$("$api" type gleam/dict.Dict --dir "$sample")" "pub type Dict(key, value)" "type accepts a module-qualified name"
 if "$api" type gleam/list.Dict --dir "$sample" >/dev/null 2>&1; then
