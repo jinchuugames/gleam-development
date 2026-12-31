@@ -6,8 +6,9 @@ in Gleam, or when you port one from another language.
 ## Choose a target
 
 - Use the Erlang target for glue and services. OTP gives timers, concurrency
-  and supervision. The cost is about 0.3 to 0.5 seconds of BEAM start, and the
-  machine must have Erlang installed.
+  and supervision. The cost is the BEAM start, and the machine must have Erlang
+  installed. A small shipment started in 0.15 to 0.6 seconds on macOS with OTP
+  29 (`time ./build/erlang-shipment/entrypoint.sh run`); measure your own.
 - Use the JavaScript target (Node or Bun) for a small CLI that must start at
   once. First check that every dependency supports JavaScript.
 
@@ -41,22 +42,23 @@ in Gleam, or when you port one from another language.
 
 Traps that cost time in ports:
 
-- A prefix with a trailing space never matches a trimmed line. If the old
-  program skips lines that start with `"then "`, a line that is only `then`
-  passes. Copy the exact test, and add a fixture line for it.
+- A prefix with a trailing space does not match a trimmed line that holds only
+  the word. If the old program skips lines that start with `"then "`, a line
+  that is only `then` is not skipped. Copy the exact test, and add a fixture
+  line for that case.
 - JSON object key order: `decode.dict` loses it. See
   `stdlib-and-dependencies.md` if the output must be byte-identical.
-- Generated ports are often several times longer than the original. Give a line
-  budget, and check the line count before review.
+- A generated port can be much longer than the original. Give a line budget,
+  and check the line count before review.
 
 ## Terminal UIs
 
-- `shore` (Hex) is an Elm-architecture TUI framework on the Erlang target:
-  model, update, view, key bindings, inputs, tables. Its community is small, so
-  check the date of the latest release.
-- `etch` (Hex) is a lower-level terminal backend: raw mode, cursor, colours, key
-  and mouse events. Use it with a small update and view loop when `shore` does
+Check the date of the latest release on Hex before you choose one. On 31
+December 2026 Hex listed:
+
+- `shore` 1.3.0 (August 2025): "A Gleam TUI (terminal user interface) framework
+  targeting erlang", in the Elm architecture of model, update and view.
+- `etch` 1.4.1 (September 2026): "A Gleam TUI Backend Library", a lower-level
+  terminal layer. Use it with a small update and view loop when `shore` does
   not fit.
-- Do not use `glerm`: nobody maintains it.
-- For a polished TUI for other people, Go's Bubble Tea has more widgets and
-  styling. For an internal tool, stay in Gleam.
+- `glerm` 0.1.1 (October 2023): no release since then.

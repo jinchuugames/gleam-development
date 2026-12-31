@@ -54,8 +54,9 @@ rows were checked with Gleam 1.19.2 and `gleam_stdlib` 1.3.2.
 
 Integer arithmetic does not crash. `7 / 0` and `7 % 0` both give `0`, so guard
 a zero divisor yourself, or use `int.divide`, which returns a `Result`. `%`
-keeps the sign of the dividend: `-7 % 3` is `-1`. Use `int.modulo` when you
-need a result that is not negative.
+keeps the sign of the dividend: `-7 % 3` is `-1`. `int.modulo` returns a
+`Result`, and its value takes the sign of the divisor: `int.modulo(-13, by: 3)`
+is `Ok(2)`.
 
 `string.length` counts grapheme clusters, not bytes or code points.
 `list.sort` is stable: equal items keep their input order, so you do not need an

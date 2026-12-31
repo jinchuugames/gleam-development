@@ -116,7 +116,7 @@ version before you write a call.
 - A package that `src/` imports must be in `[dependencies]`. Gleam 1.19.2
   refuses an import from a dev dependency ("App importing dev dependency"). It
   only warns about a package that comes in through another package ("not a
-  direct dependency"), so treat that warning as an error and run `gleam add`.
+  direct dependency"). Treat that warning as an error and run `gleam add`.
 - Dependency source appears under `build/packages/<package>/src/` after the
   first build. `gleam-api` reads exactly those files.
 - Ecosystem packages that commonly matter: `gleeunit` (tests), `gleam_erlang`
