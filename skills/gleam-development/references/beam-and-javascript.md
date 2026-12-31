@@ -89,3 +89,17 @@ Failed to load NIF library: 'dlopen(priv/esqlite3_nif.so, ...)
 ```
 
 Look for NIFs in a shipment with `find build/erlang-shipment -name '*.so'`.
+
+## A shipment under a service manager
+
+Set `PATH` in the service definition to include the directory of `erl`. The
+`entrypoint.sh` of a shipment runs `erl` by name, and launchd, systemd and cron
+do not read your shell profile. Without it the service exits with code 127 and
+`erl: not found`.
+
+Test the shipment with the `PATH` that the service will have:
+
+```sh
+dirname "$(command -v erl)"                  # the directory to add
+env -i PATH="$(dirname "$(command -v erl)"):/usr/bin:/bin" ./build/erlang-shipment/entrypoint.sh run
+```
