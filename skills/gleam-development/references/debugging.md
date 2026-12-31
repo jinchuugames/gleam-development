@@ -83,6 +83,7 @@ right".
 | Integer precision, JavaScript target | `int.parse("9007199254740993")` gives `Ok(9007199254740993)` on the BEAM and `Ok(9007199254740992)` on JavaScript — same code, no error, measured here | run the suite on both targets; reject values above `9_007_199_254_740_991` |
 | Float formatting | `float.to_string(0.000001)` is `1.0e-6` on the BEAM and `0.000001` on JavaScript; `-0.0` prints differently too (measured) | format with integers; never assert a formatted float across targets |
 | Collection order | a `Dict` or `Set` iterated and compared as a list | sort before asserting; order is not a contract |
+| Text lost in HTML, `html_parser` 1.0.1 | it drops white space after a tag and all text after the last tag: `<b>a</b> <i>b</i> c` loses both spaces and the `c` | test inline tags with spaces around them and text at the end; use another parser if the text matters |
 | `let assert` on a recoverable failure | a validation error becomes a crash | match the `Result`; keep `let assert` for impossible cases |
 | `_ ->` in a `case` | exhaustiveness stops being checked, so a later variant is silently ignored | name every variant, or add the fallback knowingly |
 | IO inside the rule | the rule cannot be tested without a database or a clock, and behaves differently per target | pass the value in; keep the effect at the edge |
