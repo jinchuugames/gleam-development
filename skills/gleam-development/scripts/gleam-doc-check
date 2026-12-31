@@ -78,8 +78,8 @@ in the event that => if
 a large number of => many
 in spite of the fact that => although
 with regard to => about
-has the ability to => can
-have the ability to => can
+has the ability to
+have the ability to
 in the near future => soon
 make a decision => decide
 provide assistance => help"
@@ -138,14 +138,17 @@ comment_check() {
     for (i = 1; i <= n && i <= 6; i++) out = out (out == "" ? "" : " ") w[i]
     return out
   }
-  function passive(s,   low, w, n, i, j) {
+  function passive(s,   low, w, n, i, j, pp) {
+    # Participles: regular "-ed" and "-en", plus common irregular ones.
+    pp = "(ed|en|^(done|made|sent|built|set|put|kept|held|read|run|found|left|sold|told|paid|brought|bought|caught|taught|thought|meant|lost|won|hit|cut|shut|spent|understood))$"
     low = tolower(s); gsub(/`[^`]*`/, " ", low); gsub(/[^a-z0-9]+/, " ", low)
     n = split(low, w, / +/)
     for (i = 1; i <= n; i++) {
       if (w[i] !~ /^(is|are|was|were|be|been|being)$/) continue
       for (j = i + 1; j <= i + 3 && j < n; j++) {
-        if (w[j] ~ /(ed|en)$/ && w[j + 1] == "by") return w[i] " " w[j] " by"
-        if (w[j] ~ /ly$/ && j + 2 <= n && w[j + 1] ~ /(ed|en)$/ && w[j + 2] == "by") return w[i] " " w[j] " " w[j + 1] " by"
+        # "by default" names no actor: "is enabled by default" is fine.
+        if (w[j] ~ pp && w[j + 1] == "by" && w[j + 2] != "default") return w[i] " " w[j] " by"
+        if (w[j] ~ /ly$/ && j + 2 <= n && w[j + 1] ~ pp && w[j + 2] == "by" && w[j + 3] != "default") return w[i] " " w[j] " " w[j + 1] " by"
       }
     }
     return ""
@@ -169,11 +172,13 @@ comment_check() {
     flush()
     if (curfile != "" && !hasmodule) printf "%s:1: missing-module-doc: no //// module header\n", curfile
   }
-  function text(content, line,   lw, i) {
+  function text(content, line,   lw, i, plain) {
     if (content ~ /^```/) { flush(); fence = !fence; return }
     if (fence) return
-    if (tolower(content) ~ /(^|[^a-z])(todo|tbd|fixme|xxx)([^a-z]|$)/) report(line, "placeholder", "a placeholder is not a fact")
-    else if (tolower(content) ~ /(coming soon|to be (confirmed|decided|determined|announced))/) report(line, "placeholder", "a promise or undecided point is not a fact")
+    # Code spans are code: `todo` is a Gleam keyword, not a placeholder.
+    plain = content; gsub(/`[^`]*`/, " ", plain)
+    if (plain ~ /(^|[^A-Za-z])(TODO|TBD|FIXME|XXX)([^A-Za-z]|$)/) report(line, "placeholder", "a placeholder is not a fact")
+    else if (tolower(plain) ~ /(coming soon|to be (confirmed|decided|determined|announced))/) report(line, "placeholder", "a promise or undecided point is not a fact")
     lw = norm(content)
     for (i = 1; i <= nbanned; i++)
       if (banned[i] != "" && index(lw, " " banned[i] " ")) report(line, "banned-word", "\"" banned[i] "\"")

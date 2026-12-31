@@ -12,7 +12,7 @@ rules that need a reader are marked *(review)*.
 
 | Principle | What the reader needs | Rules | Checked by |
 | --- | --- | --- | --- |
-| Relevant | Only true facts that serve the caller | Cover every `pub` item; no placeholders; no history; report the errors the caller must handle | script; `--errors` |
+| Relevant | Only true facts that serve the caller | Cover every `pub` item; no placeholders; report the errors the caller must handle; no history | script; `--errors`; *(review)* for history |
 | Findable | The point in the first line | Summary on the first line; verb summary for functions; allowed headings in order; named module sections | script |
 | Understandable | Clear words and sentences | 25 words or fewer a sentence; active voice; paragraphs of 5 sentences or fewer; one word for one meaning; articles kept; units after numbers; jargon and wordy phrases out | script; *(review)* for meaning |
 | Usable | The caller can act on it | `### Errors`, `### Panics` and an example where the caller needs them; read it once as a new caller before you commit | `--errors`; *(review)* |
@@ -24,15 +24,13 @@ Follow these rules when you write or change a comment.
 **Relevant**
 
 1. Write only what the caller needs. Leave out how the code was changed, who
-   asked for it, and what it replaced.
+   asked for it, and what it replaced. *(review)*
 2. Write true facts. No placeholder: no `TODO`, `TBD`, "coming soon" or "to
    be decided". If a fact is not known, write what is known, or write nothing.
-3. Do not write history: no "moved here from", no "was", no references to an
-   earlier implementation or to another language. Git holds the history.
-   *(review)*
+3. Do not refer to an earlier implementation or to another language: no
+   "moved here from", no "was". Git holds the history. *(review)*
 4. Write each `pub` item's comment and the module comment. A private item
    does not need one, unless a reader cannot follow the code without it.
-   *(review)*
 
 **Findable**
 
@@ -41,12 +39,12 @@ Follow these rules when you write or change a comment.
    as "Keep".
 6. Start the summary of a type or a constant with a noun phrase: "Why a
    repair claim failed."
-7. Put a module's `## Terms` table where a reader looks for it: first, before
-   the rules, and only the sections that the module needs.
+7. Put a module's `## Terms` table first, before the rules. Add only the
+   sections that the module needs.
 
 **Understandable**
 
-8. Write one idea in each sentence.
+8. Write one idea in each sentence. *(review)*
 9. Write a maximum of 25 words in a sentence. Write a maximum of 20 words in
    an instruction.
 10. Use the present tense and the active voice. Write "Charges the owner", not
@@ -66,7 +64,7 @@ Follow these rules when you write or change a comment.
 **Usable**
 
 16. Tell the caller what they must do, or what they can do next. Put a
-    warning about what not to do before the step it affects.
+    warning about what not to do before the step it affects. *(review)*
 17. Read the comment once as a reader who has not seen the code. Can you find
     the point, understand it, and use it? If not, change it before you commit.
     *(review)*
@@ -260,10 +258,10 @@ The checker measures these rules of the language section:
 | Rule | Principle | What it finds |
 | --- | --- | --- |
 | `missing-module-doc`, `missing-doc` | Relevant | A module or a `pub` item has no comment |
-| `placeholder` | Relevant | `TODO`, `TBD`, "coming soon", "to be decided" |
+| `placeholder` | Relevant | `TODO`, `TBD`, `FIXME` or `XXX` in capitals outside code spans, "coming soon", "to be decided" |
 | `paragraph-length` | Understandable | More than 5 sentences in one paragraph (`--max-sentences`) |
 | `sentence-length` | Understandable | More than 25 words in one sentence (`--max-words`) |
-| `passive-voice` | Understandable | "is done by ..." or "was named by ..." |
+| `passive-voice` | Understandable | A form of "be", a participle and "by": "is added by", "was sent by". It skips "by default". Other passive forms stay *(review)* |
 | `banned-word` | Understandable | A jargon word or a wordy phrase from the list above |
 | `summary-verb` | Findable | A function summary that does not start with a verb that ends in "s" |
 | `heading-level`, `module-sections`, `function-sections` | Findable | A heading that `gleam docs` shows in the wrong place, or a section name that the reader cannot predict |
