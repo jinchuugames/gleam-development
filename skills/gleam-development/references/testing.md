@@ -82,6 +82,11 @@ A test can stay green when the code is wrong. Check for these faults.
 5. An external in an `.erl` or `.mjs` file needs its own test, through the
    Gleam function that calls it. A green `gleam test` says nothing about an
    external that no test calls.
+6. For JSON that you store or send, assert the exact text and decode it back. A
+   round trip alone passes when the encoder and the decoder share a wrong key.
+   Also test a missing key and an unknown tag.
+7. Run the effect that an `update` function returns. A test that drops the effect
+   and then asserts that nothing was sent cannot fail (`references/frontend.md`).
 
 ## Determinism
 
@@ -96,8 +101,71 @@ A test can stay green when the code is wrong. Check for these faults.
 - Dictionary and set iteration order is not guaranteed; sort before asserting
   when order is irrelevant.
 - Do not depend on tests running in a particular order; gleeunit runs them all.
-- `ScaleTimeouts(10)` is applied by gleeunit, so a slow CI box does not turn a
-  correct test red.
+
+## Tests that fail at random
+
+A test that passes alone and fails on a busy machine has a cause. Find the cause
+before you change a limit. To reproduce it, add a `process.sleep` at the point
+where a slow machine would stop. The old test must then fail, and the new test
+must pass.
+
+| Cause | Wrong | Right |
+| --- | --- | --- |
+| A fixed wait | `process.sleep(50)`, then assert | check the state in a loop with a limit |
+| A short limit | `process.receive(subject, 500)` for a message that must come | a limit of seconds; the wait ends when the message comes, so a green run stays fast |
+| First use loads code | the limit also pays for modules that the BEAM loads from disk | load the modules before the limit starts, with `code:ensure_modules_loaded/1` |
+| A result that depends on chance | assert `damage > 0` after a random run | assert the relation that always holds, or use a fixture with one outcome |
+| A fixture that ends by itself | stop a job that can finish before the test stops it | use a job that only the test can end |
+| Time between two writes | assert a range for an amount that grows with time | set both times in the fixture and assert the exact amount |
+| Data of another test | count all rows | count only the rows that this test made |
+
+A helper that waits must return the `Result`, not a `Bool`. The failure then
+shows whether the limit passed or the connection failed.
+
+```gleam
+fn wait_until(check: fn() -> Bool, tries: Int) -> Result(Nil, Nil) {
+  case check(), tries {
+    True, _ -> Ok(Nil)
+    False, 0 -> Error(Nil)
+    False, _ -> {
+      process.sleep(20)
+      wait_until(check, tries - 1)
+    }
+  }
+}
+```
+
+## One process and one time limit (Erlang target)
+
+Checked with `gleeunit` 1.11.0 on OTP 29. `gleeunit.main()` gives all test
+modules to EUnit, which runs them in one process.
+
+- A test has 50 seconds: the 5 seconds of EUnit, times the `ScaleTimeouts(10)` of
+  `gleeunit`. One test over the limit stops the whole run. The tests after it do
+  not run, so read the count of passed tests as well as the failure.
+- If a test needs more time, end its name in `_test_` and return a `Timeout`.
+  EUnit reads it as `{timeout, Seconds, Fun}` and also multiplies it by ten.
+
+  ```gleam
+  pub type Limit {
+    Timeout(seconds: Int, body: fn() -> Nil)
+  }
+
+  pub fn a_long_run_test_() {
+    use <- Timeout(60)
+    run_all_orders()
+  }
+  ```
+
+  The JavaScript runner of `gleeunit` skips a name that ends in `_test_`.
+- A process or a connection pool that a test links stays open until the run ends.
+  Many tests with a pool of ten can use all connections of the database. Give a
+  test pool one connection, and stop it at the end of the test.
+- `process.kill` on a linked process also ends the test process, and the run stops.
+  Start a process that you intend to kill with `process.spawn_unlinked`.
+- A failed assertion skips the clean-up lines below it, and later tests then find
+  the leftover data. Put the clean-up in `exception.defer` (package `exception`).
+  It does not run when EUnit kills a test at the time limit.
 
 ## Snapshots with `birdie`
 

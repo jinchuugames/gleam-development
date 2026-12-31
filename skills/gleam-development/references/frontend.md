@@ -141,13 +141,16 @@ plain functions returning `Element(message)` are simpler and compose better.
 
 ## Testing an island without a browser
 
-Verified by compiling and running this on both targets with `lustre 5.7.1`:
+Verified by compiling and running this with `lustre 5.8.0`. Pass the real app to
+`simulate.start`. `simulate.simple` and `simulate.application` are deprecated in
+5.8.0. In 5.7.1 they are the only way to build the app for a simulation.
 
 ```gleam
+import lustre
 import lustre/dev/simulate
 
 let app =
-  simulate.simple(init: fn(_) { drag.init() }, update: drag.update, view: drag.view)
+  lustre.simple(init: fn(_) { drag.init() }, update: drag.update, view: drag.view)
 
 let model =
   simulate.start(app, Nil)
@@ -161,6 +164,35 @@ query, value:)`, `submit(...)`, `event(...)` for a named DOM event, `view`, and
 `history`. Pair it with `element.to_string` when the assertion is about markup.
 A drag gesture is a state machine; this tests the machine, on both targets, with
 no browser and no flake.
+
+`simulate` never runs an effect. A request, a timer or a sound that `update`
+returns needs its own test:
+
+- Pass the side effect into the app as a function. On the Erlang target, start the
+  real app with `lustre.start_server_component(app, arguments)`, and dispatch the
+  message with `lustre.send(runtime, lustre.dispatch(message))`. The test then
+  waits for the call to the function.
+- Test the root app too: the route, the title, and each page message that the root
+  must pass on. Tests of the page modules alone pass when the root drops a message.
+- Click the button with `simulate.click`. `element.to_string` does not show if an
+  event handler is present.
+
+## Timers after the user leaves a page
+
+A timer that `update` started still sends its message after the user leaves the
+page. Put a visit number in the message, and add one to it when the page closes.
+Ignore a message with an old number:
+
+```gleam
+case message {
+  Left -> Page(..page, visit: page.visit + 1)
+  Beat(visit) if visit == page.visit -> Page(..page, beats: page.beats + 1)
+  Beat(_) -> page
+}
+```
+
+Test a late timer message after the user leaves. The model must stay the same, and
+no new effect must start.
 
 ## Honest limits
 

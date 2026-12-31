@@ -65,6 +65,60 @@ If you learn later what to listen for, create the subject in `on_init`, keep it
 in the state, and give it to the sender. For a newer version, check if
 `glisten/internal/handler` still binds `Continue(next_state, _selector)`.
 
+## Send to a process that can be gone
+
+`process.send` panics if no process has the name of a named subject. A restart of
+the actor leaves such a gap. A check before the send does not help, because `send`
+looks the name up again:
+
+```gleam
+// Wrong: the actor can end between the check and the send.
+case process.subject_owner(subject) {
+  Ok(_) -> process.send(subject, message)
+  Error(Nil) -> Nil
+}
+```
+
+Look the name up once, and send to that process:
+
+```gleam
+/// Sends to the process that has `name` now.
+///
+/// ### Errors
+///
+/// - `Error(Nil)` if no process has the name.
+pub fn send_if_running(
+  name: Name(message),
+  message: message,
+) -> Result(Nil, Nil) {
+  case process.named(name) {
+    Ok(pid) -> {
+      let _ = send_to_pid(pid, #(name, message))
+      Ok(Nil)
+    }
+    Error(Nil) -> Error(Nil)
+  }
+}
+
+@external(erlang, "erlang", "send")
+fn send_to_pid(pid: Pid, message: #(Name(message), message)) -> Dynamic
+```
+
+`gleam_erlang` 1.3.0 builds the same `#(name, message)` tuple. That shape is
+internal, so test the helper against a real actor and check it after an update. A
+process that ends after the lookup still loses the message, without a panic.
+
+`process.call` also panics: when no reply comes in time, when the other process
+ends first, and when no process has the name. If the caller must continue, send a
+message with a reply subject yourself, and wait with `process.receive`.
+
+## One winner for a claim
+
+Do not use a successful file delete as proof that only one caller won. On macOS,
+two callers that run `simplifile.delete_file` at the same time can both get
+`Ok(Nil)`. Send each claim to one actor that checks and deletes, or keep the claim
+in a database transaction.
+
 ## Smells
 
 - A process with no concurrent callers: pass the state instead.
@@ -74,6 +128,7 @@ in the state, and give it to the sender. For a newer version, check if
   runtime.
 - One supervisor per module: supervisors belong to application boundaries.
 - Timers used as a scheduler when a plain function call would do.
+- A check of a process, and then an action that assumes that it still runs.
 
 ## JavaScript target
 
