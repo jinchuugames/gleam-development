@@ -80,6 +80,18 @@ assert_contains "$("$api" sig gleam/option.Some --dir "$sample")" "pub type Opti
 assert_contains "$("$api" find Some --dir "$sample")" "pub type Option(a)" "find resolves a constructor to its type"
 assert_contains "$("$api" sig gleam/dict.upsert --dir "$sample")" "gleam_stdlib 1.0.5" "sig names the package and version"
 assert_contains "$("$api" find upsert --dir "$sample")" "gleam/dict" "find returns the owning module"
+hint=$("$api" sig gleam_stdlib.upsert --dir "$sample" 2>&1) && {
+  echo "LOOKUP FAILURE: sig accepted a package name as a module" >&2
+  exit 1
+}
+assert_contains "$hint" "  gleam/dict" "a package name in place of a module lists its modules"
+same=$("$api" sig gleeunit.no_such_function --dir "$sample" 2>&1) || true
+case "$same" in
+  *"is a package, not a module"*)
+    echo "LOOKUP FAILURE: a module named after its package got the package hint" >&2
+    exit 1
+    ;;
+esac
 assert_contains "$("$api" type Dict --dir "$sample")" "pub type Dict(key, value)" "type returns the custom type"
 assert_contains "$("$api" type gleam/dict.Dict --dir "$sample")" "pub type Dict(key, value)" "type accepts a module-qualified name"
 if "$api" type gleam/list.Dict --dir "$sample" >/dev/null 2>&1; then
@@ -356,6 +368,7 @@ errs=$("$doc_check" --errors "$docs/errors/src" 2>&1) && {
   echo "DOC CHECK FAILURE: --errors passed a stale error section" >&2
   exit 1
 }
+# shellcheck disable=SC2016 # the backticks are literal text in the message
 assert_contains "$errs" 'stale: `Missing` is not a variant of ProbeError' "--errors reports a name that is not a variant"
 assert_contains "$errs" "undocumented: returns ProbeError but has no ### Errors section" "--errors reports a missing section"
 case "$errs" in
