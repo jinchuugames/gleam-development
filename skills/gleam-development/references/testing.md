@@ -119,18 +119,17 @@ must pass.
 | Time between two writes | assert a range for an amount that grows with time | set both times in the fixture and assert the exact amount |
 | Data of another test | count all rows | count only the rows that this test made |
 
-A helper that waits must return the `Result`, not a `Bool`. The failure then
-shows whether the limit passed or the connection failed.
+A helper that waits must return the last error, not a `Bool`. The failure then
+shows what was wrong at the limit, for example `Timeout` or `ConnectionClosed`.
 
 ```gleam
-fn wait_until(check: fn() -> Bool, tries: Int) -> Result(Nil, Nil) {
-  case check(), tries {
-    True, _ -> Ok(Nil)
-    False, 0 -> Error(Nil)
-    False, _ -> {
+fn wait_for(check: fn() -> Result(a, e), tries: Int) -> Result(a, e) {
+  case check() {
+    Error(_) if tries > 0 -> {
       process.sleep(20)
-      wait_until(check, tries - 1)
+      wait_for(check, tries - 1)
     }
+    result -> result
   }
 }
 ```

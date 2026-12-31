@@ -272,7 +272,7 @@ Each result comes from `gleam test` or `gleam run` in a new project on macOS.
 - One process registered and removed a name in a loop. A check and then
   `process.send` panicked in 6,776 to 21,425 of 200,000 calls. One lookup and
   `erlang:send/2` panicked in none.
-- 20 processes deleted one file at the same time. In 92 to 267 of 300 rounds, more
+- 20 processes deleted one file at the same time. In 92 to 270 of 300 rounds, more
   than one got `Ok(Nil)`. One actor that checks and deletes gave one winner in each
   of 300 rounds.
 - `simulate.click` changed the model and did not run the effect. The same app,

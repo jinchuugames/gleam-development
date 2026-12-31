@@ -109,8 +109,9 @@ internal, so test the helper against a real actor and check it after an update. 
 process that ends after the lookup still loses the message, without a panic.
 
 `process.call` also panics: when no reply comes in time, when the other process
-ends first, and when no process has the name. If the caller must continue, send a
-message with a reply subject yourself, and wait with `process.receive`.
+ends first, and when no process has the name. If the caller must continue,
+create a reply subject and send the request with `send_if_running`. Then wait with
+`process.receive`, which returns `Error(Nil)` at the time limit.
 
 ## One winner for a claim
 
