@@ -70,6 +70,12 @@ wrapper when the helper's contract is already covered.
 
 - No wall-clock, network, or randomness in tests without injection. Pass the
   clock or a seeded value in.
+- Do not give a test server a fixed port. Two checkouts that run `gleam test`
+  at the same time then fail with `Eaddrinuse`. Start it on port 0 and ask for
+  the port that the system chose:
+  - `mist`: `mist.port(0)`, and `mist.after_start` receives the port.
+  - `glisten`: `glisten.start(0)` with `glisten.with_listener_name(name)`, then
+    `glisten.get_server_info(name, 1000).port`.
 - Dictionary and set iteration order is not guaranteed; sort before asserting
   when order is irrelevant.
 - Do not depend on tests running in a particular order; gleeunit runs them all.
