@@ -106,6 +106,15 @@ version before you write a call.
   `priv/` with `application.priv_directory("<app>")` (`gleam/erlang/application`),
   not from a relative path.
 
+## PostgreSQL with `pog`
+
+- `pog.transaction` on a pool has a limit of 5 seconds in `pog` 4.1.0 with `pgo`
+  0.20.0. `pgo` then closes the connection, PostgreSQL releases the locks, and the
+  next query gives `QueryTimeout`. `pog.timeout` does not change this limit. Do slow
+  work, such as an HTTP request, before the transaction starts.
+- `pog.default_config` opens 10 connections for each pool. Count the pools of all
+  processes and tests against the connection limit of the server.
+
 ## Dependencies
 
 - `gleam.toml` lists ranges; `manifest.toml` pins exact versions. The manifest

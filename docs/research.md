@@ -258,6 +258,29 @@ line), and 1 pair for a seeded copy scoring 0.80. Masking identifiers before
 comparing was tried and rejected: it made every four-line wrapper in
 `lustre/attribute` look identical, which is noise rather than a finding.
 
+## Test runs, named processes and `pog` (probe project)
+
+Versions: Gleam 1.19.2, OTP 29, `gleeunit` 1.11.0, `gleam_erlang` 1.3.0,
+`lustre` 5.8.0, `pog` 4.1.0, `pgo` 0.20.0, `simplifile` 2.7.0, PostgreSQL 17.
+Each result comes from `gleam test` or `gleam run` in a new project on macOS.
+
+- Tests in two modules print the same process id. A test that sleeps for 51
+  seconds gives `0 passed, 3 failures`: the later tests do not run. The same sleep
+  passes in a `_test_` function that returns `Timeout(60, body)`. On the
+  JavaScript target, a `_test_` function that panics does not run.
+- `code:is_loaded` gives `false` for a dependency module until its first use.
+- One process registered and removed a name in a loop. A check and then
+  `process.send` panicked in 6,776 to 21,425 of 200,000 calls. One lookup and
+  `erlang:send/2` panicked in none.
+- 20 processes deleted one file at the same time. In 92 to 270 of 300 rounds, more
+  than one got `Ok(Nil)`. One actor that checks and deletes gave one winner in each
+  of 300 rounds.
+- `simulate.click` changed the model and did not run the effect. The same app,
+  started with `lustre.start_server_component`, ran it.
+- `pog.transaction` with a sleep of 1 second returned the row. With 6 seconds it
+  gave `Error(TransactionQueryError(QueryTimeout))`. In the source, `pog` calls
+  `pgo:checkout/1`, and `pgo_pool.erl` defines `TIMEOUT` as 5000.
+
 ## Research inputs from the field
 
 Two articles by Curling IO were supplied as research input. They are author
