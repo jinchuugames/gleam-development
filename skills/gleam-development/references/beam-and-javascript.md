@@ -74,6 +74,9 @@ gleam export erlang-shipment                 # deployable Erlang release
 gleam export escript                         # single-file Erlang CLI
 ```
 
+A dual-target change is done only when both builds and both test runs pass, or
+when the JavaScript path is explicitly out of scope and the reason is stated.
+
 ### Escript or shipment
 
 Use `erlang-shipment` if a dependency has a NIF (native code), such as `esqlite`
@@ -86,6 +89,3 @@ Failed to load NIF library: 'dlopen(priv/esqlite3_nif.so, ...)
 ```
 
 Look for NIFs in a shipment with `find build/erlang-shipment -name '*.so'`.
-
-A dual-target change is done only when both builds and both test runs pass, or
-when the JavaScript path is explicitly out of scope and the reason is stated.
