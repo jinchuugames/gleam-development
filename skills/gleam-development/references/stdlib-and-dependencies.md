@@ -9,6 +9,7 @@ Never write a standard-library call from memory. Verify it:
 
 ```sh
 "$gleam_api" sig gleam/list.fold        # exact signature, package, version
+"$gleam_api" sig gleam/option.Some      # a constructor: prints its type
 "$gleam_api" find <name>                # all public symbols with this name
 "$gleam_api" search <purpose words>     # search names and documentation
 "$gleam_api" type <TypeName>            # custom type, variants, fields

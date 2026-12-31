@@ -76,6 +76,8 @@ assert_contains() { # $1 haystack, $2 needle, $3 label
 
 assert_contains "$("$api" packages --dir "$sample")" "gleam_stdlib 1.0.5" "packages reports the pinned version"
 assert_contains "$("$api" sig gleam/dict.upsert --dir "$sample")" "pub fn upsert(" "sig returns the real signature"
+assert_contains "$("$api" sig gleam/option.Some --dir "$sample")" "pub type Option(a)" "sig resolves a constructor to its type"
+assert_contains "$("$api" find Some --dir "$sample")" "pub type Option(a)" "find resolves a constructor to its type"
 assert_contains "$("$api" sig gleam/dict.upsert --dir "$sample")" "gleam_stdlib 1.0.5" "sig names the package and version"
 assert_contains "$("$api" find upsert --dir "$sample")" "gleam/dict" "find returns the owning module"
 assert_contains "$("$api" type Dict --dir "$sample")" "pub type Dict(key, value)" "type returns the custom type"
