@@ -88,7 +88,7 @@ wrapper when the helper's contract is already covered.
 3. Run `gleam test` again, and commit the `.accepted` files. A `.new` file in a
    commit is a snapshot that nobody accepted.
 
-Give each snapshot its own title, because the title is the file name. Do not
+Give each snapshot its own title, because the file name comes from the title. Do not
 accept a changed snapshot only to make the test pass.
 
 ## Both targets
