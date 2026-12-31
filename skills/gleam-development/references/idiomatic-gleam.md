@@ -37,6 +37,34 @@ The official guide sets the language conventions. The notes below apply them to 
 | monkey patching / dynamic dispatch | pass the function as an argument |
 | macros / metaprogramming | there is none; write the code |
 
+## Syntax that other languages teach wrong
+
+The compiler rejects most of these at once. Write the right form first. All
+rows were checked with Gleam 1.19.2 and `gleam_stdlib` 1.3.2.
+
+| Wrong | Right | Why |
+| --- | --- | --- |
+| `f((a -. b) /. c)` | `f({ a -. b } /. c)` | Parentheses do not group an expression. Braces do. |
+| `!(a && b)` | `!{ a && b }` or `bool.negate(a && b)` | The same rule applies after `!`. |
+| `x > 1.0` | `x >. 1.0` | Float operators end in a dot: `+.`, `-.`, `*.`, `/.`, `<.`, `>=.`. |
+| `"\u2665"` | `"\u{2665}"` | A Unicode escape needs braces. JavaScript source inside a Gleam string needs `"\\u2665"`. |
+| `Some(x)` from a `list.filter_map` callback | `Ok(x)` and `Error(Nil)` | `filter_map` takes a `Result`. For a list of `Option`, use `option.values`. |
+| `fn(acc, index)` for `list.index_fold` | `fn(acc, item, index)` | The callback takes three arguments. |
+| `int.range(0, last, ...)` | `int.range(0, last + 1, ...)` | `from` is inclusive and `to` is exclusive. |
+
+Integer arithmetic does not crash. `7 / 0` and `7 % 0` both give `0`, so guard
+a zero divisor yourself, or use `int.divide`, which returns a `Result`. `%`
+keeps the sign of the dividend: `-7 % 3` is `-1`. Use `int.modulo` when you
+need a result that is not negative.
+
+`string.length` counts grapheme clusters, not bytes or code points.
+`list.sort` is stable: equal items keep their input order, so you do not need an
+index to break ties.
+
+"Unknown type for record access" on `fn(job) { job.name }` usually follows an
+earlier error that left the list type unknown. Fix the first error in the
+output. If the message stays, annotate the argument: `fn(job: Job)`.
+
 ## Types carry the domain
 
 ```gleam
