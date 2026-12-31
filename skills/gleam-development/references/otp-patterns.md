@@ -46,6 +46,25 @@ Verified surface in `gleam_otp 1.3.0` (pinned versions change; re-check with
 Check every name and signature with `gleam-api` before use — this list is a map
 of what exists, not a substitute for the signature.
 
+## Own messages in a `glisten` handler
+
+Return the selector from `on_init`. `glisten` 9.0.1 ignores
+`glisten.with_selector` in the loop: it compiles, but the connection process
+discards your messages as unexpected.
+
+```gleam
+// Sends the handler `glisten.User(Nil)` after ten seconds.
+fn on_init(_connection) {
+  let idle = process.new_subject()
+  process.send_after(idle, 10_000, Nil)
+  #(Nil, Some(process.new_selector() |> process.select(idle)))
+}
+```
+
+If you learn later what to listen for, create the subject in `on_init`, keep it
+in the state, and give it to the sender. For a newer version, check if
+`glisten/internal/handler` still binds `Continue(next_state, _selector)`.
+
 ## Smells
 
 - A process with no concurrent callers: pass the state instead.
